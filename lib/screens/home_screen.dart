@@ -6,6 +6,8 @@ import '../state/shop_state.dart';
 import '../widgets/store_widgets.dart';
 import 'cart_screen.dart';
 import 'product_detail_screen.dart';
+import 'community_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -38,24 +40,21 @@ class HomeScreen extends StatelessWidget {
       }
       return Scaffold(
         appBar: AppBar(
-          titleSpacing: 18,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizedText(state.isMyanmar, data.shopName, data.shopNameMm),
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (data.shopSubtitle.isNotEmpty)
-                Text(
-                  data.shopSubtitle,
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: Colors.black54),
-                ),
-            ],
+          titleSpacing: 12,
+          leading: Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Menu',
+              onPressed: () => Scaffold.of(context).openDrawer(),
+              icon: const Icon(Icons.menu_rounded),
+            ),
+          ),
+          title: SizedBox(
+            height: 48,
+            child: Image.asset(
+              'assets/images/pontpont_logo.jpg',
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+            ),
           ),
           actions: [
             TextButton(
@@ -76,9 +75,145 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(width: 6),
           ],
         ),
-        body: RefreshIndicator(
-          onRefresh: state.load,
-          child: CustomScrollView(
+        drawer: Drawer(
+          child: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+                  child: Image.asset(
+                    'assets/images/pontpont_logo.jpg',
+                    height: 64,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: const Text('Shop'),
+                  onTap: () {
+                    state.showAll();
+                    Navigator.of(context).pop();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.local_fire_department_outlined),
+                  title: const Text('Promotions'),
+                  onTap: () {
+                    state.showPromotions();
+                    Navigator.of(context).pop();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.grid_view_rounded),
+                  title: const Text('Categories'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Categories', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 10),
+                              ...data.categories.map((category) => ListTile(
+                                title: Text(category.localizedLabel(state.isMyanmar)),
+                                onTap: () {
+                                  state.setCategory(category.id);
+                                  Navigator.of(context).pop();
+                                },
+                              )),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.shopping_bag_outlined),
+                  title: const Text('Cart'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CartScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.groups_outlined),
+                  title: const Text('Community'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const CommunityScreen()),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: const Text('Profile'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.support_agent_outlined),
+                  title: const Text('Help & Support'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const SafeArea(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20, 20, 20, 28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Help & Support', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                              SizedBox(height: 12),
+                              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.phone_outlined), title: Text('09-963000502')),
+                              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.access_time_outlined), title: Text('Daily 8:00 AM - 7:00 PM')),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              color: const Color(0xFF292524),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: const Text(
+                'PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE7E5E4), fontSize: 11),
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: state.load,
+                child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
@@ -158,6 +293,8 @@ class HomeScreen extends StatelessWidget {
                               return ProductCard(
                                 product: product,
                                 isMyanmar: state.isMyanmar,
+                                isFavorite: state.favoriteIds.contains(product.id),
+                                onFavorite: () => state.toggleFavorite(product.id),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) =>
@@ -171,7 +308,10 @@ class HomeScreen extends StatelessWidget {
                       ),
               ),
             ],
-          ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     },
@@ -201,59 +341,92 @@ class _IntroSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final featured = announcements.isEmpty ? null : announcements.first;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            localizedText(
-              isMyanmar,
-              'A little something beautiful',
-              'လှပမှုလေးတစ်ခုကို ရွေးချယ်လိုက်ပါ',
-            ),
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF292524), Color(0xFF44403C), Color(0xFF78350F)],
           ),
-          const SizedBox(height: 6),
-          Text(
-            localizedText(
-              isMyanmar,
-              'Handbags made for everyday moments.',
-              'နေ့စဉ်ဘဝအတွက် အိတ်လှလှလေးများ။',
-            ),
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Colors.black54),
-          ),
-          if (featured != null && featured.title.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0E8DC),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.campaign_outlined, color: Color(0xFF31594A)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${featured.title}  ${featured.content}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          boxShadow: const [
+            BoxShadow(color: Color(0x26000000), blurRadius: 18, offset: Offset(0, 8)),
           ],
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              localizedText(isMyanmar, 'Pont Pont Bag Shop', 'Pont Pont Bag Shop'),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              localizedText(
+                isMyanmar,
+                'Everyday handbags, shoulder bags and backpacks — choose from three Mandalay branches.',
+                'ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား ရွေးချယ်မှာယူနိုင်ပါသည်။',
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFFD6D3D1),
+                    height: 1.35,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: const [
+                _HeroChip(icon: Icons.local_shipping_outlined, label: 'ကားဂိတ်ပို့'),
+                _HeroChip(icon: Icons.inventory_2_outlined, label: 'လက်ကား (၅) လုံး+'),
+                _HeroChip(icon: Icons.payments_outlined, label: 'KPay / Wave / COD'),
+              ],
+            ),
+            if (featured != null && featured.title.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                '${featured.title}  ${featured.content}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFFCD34D), fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFF44403C),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: const Color(0xFFFBBF24)),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 10, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
 }
 
 class _CategoryStrip extends StatelessWidget {

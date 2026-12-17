@@ -49,20 +49,38 @@ class ShopApi {
   }
 
   Future<String> uploadSlip(String path) async {
-    final request = http.MultipartRequest('POST', _endpoint)
-      ..headers['Accept'] = 'application/json'
-      ..fields['action'] = 'UPLOAD_SLIP'
-      ..files.add(await http.MultipartFile.fromPath('image', path));
-    final streamed = await _sendMultipart(request);
-    final json = _decode(streamed.body, streamed.statusCode);
+    final file = File(path);
+    if (!await file.exists()) {
+      throw const ApiException('Could not read the selected payment slip.');
+    }
+    final bytes = await file.readAsBytes();
+    final extension = path.toLowerCase().split('.').last;
+    final mimeType = switch (extension) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      _ => 'image/jpeg',
+    };
+    final slipData =
+        'data:$mimeType;base64,${base64Encode(bytes)}';
+    final json = await _send(
+      () => _client.post(
+        _endpoint,
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'action': 'UPLOAD_SLIP',
+          'slip_data': slipData,
+        }),
+      ),
+    );
     final url = jsonString(
       json['slipUrl'] ?? json['url'] ?? json['imageUrl'] ?? json['path'],
     );
-    if (streamed.statusCode < 200 ||
-        streamed.statusCode >= 300 ||
-        json['success'] == false ||
-        url.isEmpty) {
-      throw ApiException(_errorMessage(json, streamed.statusCode));
+    if (json['ok'] == false || json['success'] == false || url.isEmpty) {
+      throw ApiException(_errorMessage(json, 200));
     }
     return url;
   }
@@ -74,26 +92,36 @@ class ShopApi {
     required String city,
     required String address,
     required String paymentMethod,
-    String? slipUrl,
+    String? paymentSlip,
     String? couponCode,
     String? notes,
   }) async {
-    final payload = <String, dynamic>{
+    final order = <String, dynamic>{
       'items': items,
       'customerName': customerName,
       'phone': phone,
       'city': city,
       'address': address,
       'paymentMethod': paymentMethod,
-      if (slipUrl != null && slipUrl.isNotEmpty) 'slipUrl': slipUrl,
+      if (paymentSlip != null && paymentSlip.isNotEmpty) 'paymentSlip': paymentSlip,
       if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (notes != null && notes.isNotEmpty) 'note': notes,
     };
-    final json = await _post('CREATE_ORDER', payload);
-    if (!jsonBool(json['success'])) {
+    final json = await _send(
+      () => _client.post(
+        _endpoint,
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'action': 'CREATE_ORDER', 'order': order}),
+      ),
+    );
+    if (json['ok'] == false || json['success'] == false) {
       throw ApiException(_errorMessage(json, 200));
     }
-    return OrderResult.fromJson(json);
+    final createdOrder = jsonMap(json['order']);
+    return OrderResult.fromJson(createdOrder.isNotEmpty ? createdOrder : json);
   }
 
   Future<JsonMap> _post(String action, JsonMap payload) => _send(
@@ -130,25 +158,6 @@ class ShopApi {
       );
     } on TimeoutException {
       throw const ApiException('The shop server took too long to respond.');
-    }
-  }
-
-  Future<http.Response> _sendMultipart(http.MultipartRequest request) async {
-    try {
-      final response = await _client
-          .send(request)
-          .timeout(const Duration(seconds: 45));
-      return await http.Response.fromStream(response);
-    } on http.ClientException {
-      throw const ApiException(
-        'Could not upload the payment slip. Check your connection and try again.',
-      );
-    } on SocketException {
-      throw const ApiException(
-        'Could not upload the payment slip. Check your connection and try again.',
-      );
-    } on TimeoutException {
-      throw const ApiException('The payment slip upload timed out.');
     }
   }
 

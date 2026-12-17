@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import '../services/shop_api.dart';
@@ -21,15 +22,18 @@ class CartLine {
 
   JsonMap toOrderJson() => {
     'productId': product.id,
-    'name': product.nameEn,
+    'nameEn': product.nameEn,
+    'nameMm': product.nameMm,
+    'selectedColor': color?.name ?? 'Default',
     'price': product.price,
     'quantity': quantity,
-    if (color != null) 'color': color!.name,
   };
 }
 
 class ShopState extends ChangeNotifier {
-  ShopState(this.api);
+  ShopState(this.api) {
+    _restorePreferences();
+  }
 
   final ShopApi api;
 
@@ -39,11 +43,36 @@ class ShopState extends ChangeNotifier {
   String? loadError;
   String? selectedCategory;
   String searchQuery = '';
+  bool promotionsOnly = false;
 
   final Map<String, CartLine> _cart = {};
   String? couponCode;
   double couponDiscount = 0;
   bool isCheckingCoupon = false;
+  final Set<String> favoriteIds = {};
+
+  Future<void> _restorePreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    isMyanmar = prefs.getBool('pontpont_language_myanmar') ?? true;
+    favoriteIds
+      ..clear()
+      ..addAll(prefs.getStringList('pontpont_favorites') ?? const []);
+    notifyListeners();
+  }
+
+  Future<void> toggleFavorite(String productId) async {
+    if (favoriteIds.contains(productId)) {
+      favoriteIds.remove(productId);
+    } else {
+      favoriteIds.add(productId);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('pontpont_favorites', favoriteIds.toList());
+    notifyListeners();
+  }
+
+  List<Product> get favoriteProducts =>
+      products.where((product) => favoriteIds.contains(product.id)).toList();
 
   List<Product> get products => bootstrap?.products ?? const [];
   List<ShopCategory> get categories => bootstrap?.categories ?? const [];
@@ -63,6 +92,7 @@ class ShopState extends ChangeNotifier {
     final query = searchQuery.trim().toLowerCase();
     return products
         .where((product) {
+          if (promotionsOnly && !product.isPromotion) return false;
           final matchesCategory =
               selectedCategory == null ||
               product.category == selectedCategory ||
@@ -92,13 +122,28 @@ class ShopState extends ChangeNotifier {
     }
   }
 
-  void toggleLanguage() {
+  Future<void> toggleLanguage() async {
     isMyanmar = !isMyanmar;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pontpont_language_myanmar', isMyanmar);
     notifyListeners();
   }
 
   void setCategory(String? category) {
     selectedCategory = category;
+    promotionsOnly = false;
+    notifyListeners();
+  }
+
+  void showPromotions() {
+    selectedCategory = null;
+    promotionsOnly = true;
+    notifyListeners();
+  }
+
+  void showAll() {
+    selectedCategory = null;
+    promotionsOnly = false;
     notifyListeners();
   }
 
@@ -180,7 +225,7 @@ class ShopState extends ChangeNotifier {
       paymentMethod: paymentMethod.code.isNotEmpty
           ? paymentMethod.code
           : paymentMethod.name,
-      slipUrl: slipUrl,
+      paymentSlip: slipUrl,
       couponCode: couponCode,
       notes: notes,
     );

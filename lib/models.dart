@@ -233,6 +233,7 @@ class ShopBootstrap {
     required this.shopSubtitle,
     required this.freeDeliveryEnabled,
     required this.freeDeliveryThreshold,
+    this.orders = const [],
   });
 
   final List<Product> products;
@@ -245,6 +246,7 @@ class ShopBootstrap {
   final String shopSubtitle;
   final bool freeDeliveryEnabled;
   final double freeDeliveryThreshold;
+  final List<JsonMap> orders;
 
   factory ShopBootstrap.fromJson(JsonMap json) {
     final settings = jsonMap(json['settings']);
@@ -272,6 +274,7 @@ class ShopBootstrap {
         .map(DeliveryZone.fromJson)
         .where((zone) => zone.name.isNotEmpty)
         .toList(growable: false);
+    final orders = jsonMapList(json['orders']);
     return ShopBootstrap(
       products: products,
       categories: categories,
@@ -287,6 +290,7 @@ class ShopBootstrap {
       freeDeliveryThreshold: jsonNumber(
         deliveryConfig['freeThreshold'] ?? settings['free_delivery_threshold'],
       ),
+      orders: orders,
     );
   }
 }

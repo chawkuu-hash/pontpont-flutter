@@ -3,11 +3,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pont_pont_shop/models.dart';
 import 'package:pont_pont_shop/services/shop_api.dart';
 import 'package:pont_pont_shop/state/shop_state.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   group('ShopBootstrap', () {
     test('parses products, category labels, payment methods, and delivery', () {
       final bootstrap = ShopBootstrap.fromJson({
@@ -121,8 +124,9 @@ void main() {
 
         expect(result.orderId, 'PP-1');
         expect(requestBody['action'], 'CREATE_ORDER');
-        expect(requestBody['items'], hasLength(1));
-        expect(requestBody['paymentMethod'], 'wallet');
+        final order = jsonMap(requestBody['order']);
+        expect(order['items'], hasLength(1));
+        expect(order['paymentMethod'], 'wallet');
 
         final rejectedApi = ShopApi(
           client: MockClient(

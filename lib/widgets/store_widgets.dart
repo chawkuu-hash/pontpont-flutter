@@ -71,12 +71,16 @@ class ProductCard extends StatelessWidget {
     required this.product,
     required this.isMyanmar,
     required this.onTap,
+    this.isFavorite = false,
+    this.onFavorite,
     super.key,
   });
 
   final Product product;
   final bool isMyanmar;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +120,26 @@ class ProductCard extends StatelessWidget {
                             style: textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (onFavorite != null)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: isFavorite ? 'Remove from saved' : 'Save',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: onFavorite,
+                          icon: Icon(
+                            isFavorite ? Icons.favorite : Icons.favorite_border,
+                            color: isFavorite
+                                ? const Color(0xFFB91C1C)
+                                : const Color(0xFF292524),
                           ),
                         ),
                       ),
@@ -162,6 +186,43 @@ class ProductCard extends StatelessWidget {
                       height: 1.25,
                     ),
                   ),
+                  if (product.colors.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: product.colors.take(6).map((color) {
+                        final hex = color.hex.trim();
+                        final parsed = hex.startsWith('#')
+                            ? int.tryParse(hex.substring(1), radix: 16)
+                            : null;
+                        final swatch = parsed == null
+                            ? Colors.grey
+                            : Color(
+                                hex.length == 7
+                                    ? 0xFF000000 | parsed
+                                    : parsed,
+                              );
+                        return Tooltip(
+                          message: color.name,
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: swatch,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: color.outOfStock
+                                    ? Colors.red.shade300
+                                    : const Color(0xFFCAC4BB),
+                                width: color.outOfStock ? 1.5 : 1,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(growable: false),
+                    ),
+                  ],
                   const SizedBox(height: 7),
                   if (product.hidePrice)
                     Text(
