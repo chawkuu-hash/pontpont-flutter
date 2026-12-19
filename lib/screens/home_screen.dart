@@ -5,12 +5,37 @@ import '../models.dart';
 import '../state/shop_state.dart';
 import '../widgets/store_widgets.dart';
 import 'cart_screen.dart';
-import 'product_detail_screen.dart';
 import 'community_screen.dart';
+import 'live_chat_screen.dart';
+import 'product_detail_screen.dart';
 import 'profile_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _goToPage(ShopState state, int page) {
+    state.setPage(page);
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Consumer<ShopState>(
@@ -148,6 +173,18 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 ListTile(
+                  leading: const Icon(Icons.chat_bubble_outline_rounded),
+                  title: const Text('Live Chat'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LiveChatScreen(showBackButton: true),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.groups_outlined),
                   title: const Text('Community'),
                   onTap: () {
@@ -203,7 +240,7 @@ class HomeScreen extends StatelessWidget {
               color: const Color(0xFF292524),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: const Text(
-                'PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery',
+                'PONTPONT10 ကူပွန်ဖြင့် 10% OFF',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -214,6 +251,7 @@ class HomeScreen extends StatelessWidget {
               child: RefreshIndicator(
                 onRefresh: state.load,
                 child: CustomScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
@@ -230,8 +268,8 @@ class HomeScreen extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: localizedText(
                         state.isMyanmar,
-                        'Search bags and accessories',
-                        'အိတ်နှင့်အသုံးအဆောင်များ ရှာရန်',
+                        'Search bags or product ID',
+                        'အိတ်အမည် သို့မဟုတ် ID နံပါတ် ရှာရန်',
                       ),
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: state.searchQuery.isEmpty
@@ -253,8 +291,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
-                sliver: state.visibleProducts.isEmpty
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                sliver: state.pagedProducts.isEmpty
                     ? SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(36),
@@ -277,6 +315,7 @@ class HomeScreen extends StatelessWidget {
                               : width >= 480
                               ? 3
                               : 2;
+                          final pageItems = state.pagedProducts;
                           return SliverGrid(
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
@@ -289,7 +328,7 @@ class HomeScreen extends StatelessWidget {
                               context,
                               index,
                             ) {
-                              final product = state.visibleProducts[index];
+                              final product = pageItems[index];
                               return ProductCard(
                                 product: product,
                                 isMyanmar: state.isMyanmar,
@@ -302,17 +341,61 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                 ),
                               );
-                            }, childCount: state.visibleProducts.length),
+                            }, childCount: pageItems.length),
                           );
                         },
                       ),
               ),
+              if (state.visibleProducts.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _PaginationBar(
+                    currentPage: state.currentPage.clamp(1, state.totalPages),
+                    totalPages: state.totalPages,
+                    totalItems: state.visibleProducts.length,
+                    pageSize: ShopState.pageSize,
+                    isMyanmar: state.isMyanmar,
+                    onPageChanged: (page) => _goToPage(state, page),
+                  ),
+                ),
             ],
                 ),
               ),
             ),
           ],
         ),
+        floatingActionButton: (data.chatbotConfig?.enabled ?? true)
+            ? FloatingActionButton.extended(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LiveChatScreen(showBackButton: true),
+                  ),
+                ),
+                backgroundColor: const Color(0xFF1C1917),
+                foregroundColor: const Color(0xFFFFDF76),
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.chat_bubble_rounded, size: 18),
+                    Positioned(
+                      right: -3,
+                      top: -3,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF34D399),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                label: const Text(
+                  'Live Chat',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              )
+            : null,
       );
     },
   );
@@ -496,4 +579,151 @@ class _CategoryChip extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
   );
+}
+
+class _PaginationBar extends StatelessWidget {
+  const _PaginationBar({
+    required this.currentPage,
+    required this.totalPages,
+    required this.totalItems,
+    required this.pageSize,
+    required this.isMyanmar,
+    required this.onPageChanged,
+  });
+
+  final int currentPage;
+  final int totalPages;
+  final int totalItems;
+  final int pageSize;
+  final bool isMyanmar;
+  final ValueChanged<int> onPageChanged;
+
+  List<int> _pageNumbers() {
+    if (totalPages <= 5) {
+      return List<int>.generate(totalPages, (i) => i + 1);
+    }
+    final pages = <int>{1, totalPages};
+    for (var p = currentPage - 1; p <= currentPage + 1; p++) {
+      if (p >= 1 && p <= totalPages) pages.add(p);
+    }
+    final sorted = pages.toList()..sort();
+    return sorted;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = ((currentPage - 1) * pageSize) + 1;
+    final end = (currentPage * pageSize).clamp(1, totalItems);
+    final pages = _pageNumbers();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 86),
+      child: Column(
+        children: [
+          Text(
+            isMyanmar
+                ? 'စုစုပေါင်း $totalItems ခုအနက် $start - $end ပြသနေသည် (စာမျက်နှာ $currentPage / $totalPages)'
+                : 'Showing $start–$end of $totalItems (Page $currentPage of $totalPages)',
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF78716C),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (totalPages > 1) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton(
+                  onPressed: currentPage > 1
+                      ? () => onPageChanged(currentPage - 1)
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(40, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Icon(Icons.chevron_left_rounded, size: 20),
+                ),
+                for (var i = 0; i < pages.length; i++) ...[
+                  if (i > 0 && pages[i] - pages[i - 1] > 1)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 2),
+                      child: Text(
+                        '…',
+                        style: TextStyle(color: Color(0xFF78716C)),
+                      ),
+                    ),
+                  _PageNumButton(
+                    page: pages[i],
+                    active: pages[i] == currentPage,
+                    onTap: () => onPageChanged(pages[i]),
+                  ),
+                ],
+                OutlinedButton(
+                  onPressed: currentPage < totalPages
+                      ? () => onPageChanged(currentPage + 1)
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(40, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Icon(Icons.chevron_right_rounded, size: 20),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PageNumButton extends StatelessWidget {
+  const _PageNumButton({
+    required this.page,
+    required this.active,
+    required this.onTap,
+  });
+
+  final int page;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: active ? null : onTap,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF241407) : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: active ? const Color(0xFFFFC928) : const Color(0xFFD6D3D1),
+          ),
+        ),
+        child: Text(
+          '$page',
+          style: TextStyle(
+            color: active ? const Color(0xFFFFDF76) : const Color(0xFF292524),
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+        ),
+      ),
+    );
+  }
 }

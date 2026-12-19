@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +28,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       final image = color != null && color.image.isNotEmpty
           ? color.image
           : product.image;
+      final activeCode = (color != null && color.code.trim().isNotEmpty)
+          ? color.code.trim()
+          : product.displayId;
       final unavailable = product.outOfStock || (color?.outOfStock ?? false);
       return Scaffold(
         appBar: AppBar(
@@ -47,9 +51,69 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: ProductImage(path: image),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  final height = width < 600
+                      ? width * 0.86
+                      : (width * 0.48).clamp(360, 560).toDouble();
+                  return SizedBox(
+                    height: height,
+                    width: double.infinity,
+                    child: GestureDetector(
+                      onTap: () => _openImageZoom(context, image, activeCode),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColoredBox(
+                            color: Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: ProductImage(path: image),
+                            ),
+                          ),
+                          Positioned(
+                            right: 12,
+                            bottom: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.62),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.zoom_in_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    localizedText(
+                                      state.isMyanmar,
+                                      'Zoom',
+                                      'ချဲ့ကြည့်ရန်',
+                                    ),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             SliverPadding(
@@ -58,16 +122,74 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (product.badge.isNotEmpty)
-                      Text(
-                        product.badge.toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF8B6B42),
-                          letterSpacing: 1.1,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        if (activeCode.isNotEmpty)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () {
+                              Clipboard.setData(ClipboardData(text: activeCode));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    localizedText(
+                                      state.isMyanmar,
+                                      'Copied ID: $activeCode',
+                                      'ID: $activeCode ကို Copy ကူးပြီးပါပြီ',
+                                    ),
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF241407),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFFFC928),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'ID: $activeCode',
+                                    style: const TextStyle(
+                                      color: Color(0xFFFFDF76),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  const Icon(
+                                    Icons.copy_rounded,
+                                    size: 12,
+                                    color: Color(0xFFFFDF76),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (activeCode.isNotEmpty && product.badge.isNotEmpty)
+                          const SizedBox(width: 10),
+                        if (product.badge.isNotEmpty)
+                          Text(
+                            product.badge.toUpperCase(),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: const Color(0xFF8B6B42),
+                                  letterSpacing: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       product.localizedName(state.isMyanmar),
                       style: Theme.of(context).textTheme.headlineSmall
@@ -220,6 +342,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
+                          Navigator.of(context).pop();
                         },
                   icon: const Icon(Icons.shopping_bag_outlined),
                   label: Text(
@@ -237,6 +360,64 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       );
     },
   );
+  void _openImageZoom(BuildContext context, String imagePath, String code) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 4,
+                child: ProductImage(path: imagePath, fit: BoxFit.contain),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    if (code.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFFC928)),
+                        ),
+                        child: Text(
+                          'ID: $code',
+                          style: const TextStyle(
+                            color: Color(0xFFFFDF76),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    IconButton.filled(
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.16),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ColorOption extends StatelessWidget {

@@ -1,4 +1,4 @@
-package com.pontpont.pont_pont_shop
+package com.pontpont.bagshop
 
 import io.flutter.embedding.android.FlutterActivity
 

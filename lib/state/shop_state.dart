@@ -41,9 +41,12 @@ class ShopState extends ChangeNotifier {
   bool isLoading = false;
   bool isMyanmar = true;
   String? loadError;
+  static const int pageSize = 20;
+
   String? selectedCategory;
   String searchQuery = '';
   bool promotionsOnly = false;
+  int currentPage = 1;
 
   final Map<String, CartLine> _cart = {};
   String? couponCode;
@@ -99,6 +102,9 @@ class ShopState extends ChangeNotifier {
               product.categoryMm == selectedCategory;
           final matchesSearch =
               query.isEmpty ||
+              product.id.toLowerCase().contains(query) ||
+              product.productCode.toLowerCase().contains(query) ||
+              product.colors.any((c) => c.code.toLowerCase().contains(query)) ||
               product.nameEn.toLowerCase().contains(query) ||
               product.nameMm.toLowerCase().contains(query) ||
               product.category.toLowerCase().contains(query) ||
@@ -108,12 +114,35 @@ class ShopState extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  int get totalPages {
+    final count = visibleProducts.length;
+    if (count == 0) return 1;
+    return (count / pageSize).ceil();
+  }
+
+  List<Product> get pagedProducts {
+    final all = visibleProducts;
+    if (all.isEmpty) return const [];
+    final safePage = currentPage.clamp(1, totalPages);
+    final start = (safePage - 1) * pageSize;
+    final end = (start + pageSize).clamp(0, all.length);
+    return all.sublist(start, end);
+  }
+
+  void setPage(int page) {
+    final next = page.clamp(1, totalPages);
+    if (next == currentPage) return;
+    currentPage = next;
+    notifyListeners();
+  }
+
   Future<void> load() async {
     isLoading = true;
     loadError = null;
     notifyListeners();
     try {
       bootstrap = await api.fetchBootstrap();
+      currentPage = 1;
     } on ApiException catch (error) {
       loadError = error.message;
     } finally {
@@ -132,23 +161,27 @@ class ShopState extends ChangeNotifier {
   void setCategory(String? category) {
     selectedCategory = category;
     promotionsOnly = false;
+    currentPage = 1;
     notifyListeners();
   }
 
   void showPromotions() {
     selectedCategory = null;
     promotionsOnly = true;
+    currentPage = 1;
     notifyListeners();
   }
 
   void showAll() {
     selectedCategory = null;
     promotionsOnly = false;
+    currentPage = 1;
     notifyListeners();
   }
 
   void setSearchQuery(String query) {
     searchQuery = query;
+    currentPage = 1;
     notifyListeners();
   }
 
@@ -203,7 +236,7 @@ class ShopState extends ChangeNotifier {
   Future<OrderResult> placeOrder({
     required String customerName,
     required String phone,
-    required String city,
+    String city = '',
     required String address,
     required PaymentMethod paymentMethod,
     String? slipPath,

@@ -5,7 +5,16 @@ import '../services/account_api.dart';
 import '../services/api_session_client.dart';
 
 class AuthUser {
-  const AuthUser({required this.id, required this.name, required this.email, required this.phone, required this.city, required this.address, required this.role});
+  const AuthUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.city,
+    required this.address,
+    required this.role,
+    this.avatar = '',
+  });
 
   final String id;
   final String name;
@@ -14,6 +23,7 @@ class AuthUser {
   final String city;
   final String address;
   final String role;
+  final String avatar;
 
   factory AuthUser.fromJson(JsonMap json) => AuthUser(
     id: jsonString(json['id'] ?? json['userId']),
@@ -23,6 +33,7 @@ class AuthUser {
     city: jsonString(json['city']),
     address: jsonString(json['address']),
     role: jsonString(json['role'], 'customer'),
+    avatar: jsonString(json['avatar']),
   );
 }
 
@@ -129,7 +140,86 @@ class AuthState extends ChangeNotifier {
       if (updated.isNotEmpty) {
         user = AuthUser.fromJson(updated);
       } else if (user != null) {
-        user = AuthUser(id: user!.id, name: name, email: user!.email, phone: phone, city: city, address: address, role: user!.role);
+        user = AuthUser(
+          id: user!.id,
+          name: name,
+          email: user!.email,
+          phone: phone,
+          city: city,
+          address: address,
+          role: user!.role,
+          avatar: user!.avatar,
+        );
+      }
+      return true;
+    } catch (e) {
+      error = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> uploadAvatar(String imagePath) async {
+    if (user == null) return false;
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final data = await api.uploadAvatar(
+        userId: user!.id,
+        imagePath: imagePath,
+      );
+      final updated = jsonMap(data['user'] ?? data['currentUser']);
+      if (updated.isNotEmpty) {
+        user = AuthUser.fromJson(updated);
+      } else {
+        final url = jsonString(data['url']);
+        if (url.isNotEmpty && user != null) {
+          user = AuthUser(
+            id: user!.id,
+            name: user!.name,
+            email: user!.email,
+            phone: user!.phone,
+            city: user!.city,
+            address: user!.address,
+            role: user!.role,
+            avatar: url,
+          );
+        }
+      }
+      return true;
+    } catch (e) {
+      error = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> removeAvatar() async {
+    if (user == null) return false;
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final data = await api.removeAvatar(userId: user!.id);
+      final updated = jsonMap(data['user'] ?? data['currentUser']);
+      if (updated.isNotEmpty) {
+        user = AuthUser.fromJson(updated);
+      } else if (user != null) {
+        user = AuthUser(
+          id: user!.id,
+          name: user!.name,
+          email: user!.email,
+          phone: user!.phone,
+          city: user!.city,
+          address: user!.address,
+          role: user!.role,
+          avatar: '',
+        );
       }
       return true;
     } catch (e) {

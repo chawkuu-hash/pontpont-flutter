@@ -56,6 +56,7 @@ class ProductColor {
 class Product {
   const Product({
     required this.id,
+    this.productCode = '',
     required this.nameEn,
     required this.nameMm,
     required this.category,
@@ -76,6 +77,7 @@ class Product {
   });
 
   final String id;
+  final String productCode;
   final String nameEn;
   final String nameMm;
   final String category;
@@ -98,6 +100,7 @@ class Product {
     final original = json['originalPrice'];
     return Product(
       id: jsonString(json['id']),
+      productCode: jsonString(json['productCode']),
       nameEn: jsonString(json['nameEn']),
       nameMm: jsonString(json['nameMm']),
       category: jsonString(json['category']),
@@ -119,6 +122,14 @@ class Product {
       dimensions: jsonString(json['dimensions']),
       stock: json['stock'] is num ? (json['stock'] as num).toInt() : null,
     );
+  }
+
+  String get displayId {
+    if (productCode.trim().isNotEmpty) return productCode.trim();
+    for (final c in colors) {
+      if (c.code.trim().isNotEmpty) return c.code.trim();
+    }
+    return id;
   }
 
   String localizedName(bool myanmar) =>
@@ -221,6 +232,27 @@ class Announcement {
   );
 }
 
+class ChatbotConfig {
+  const ChatbotConfig({
+    required this.enabled,
+    required this.botName,
+    required this.welcomeMessageMm,
+    required this.welcomeMessageEn,
+  });
+
+  final bool enabled;
+  final String botName;
+  final String welcomeMessageMm;
+  final String welcomeMessageEn;
+
+  factory ChatbotConfig.fromJson(JsonMap json) => ChatbotConfig(
+    enabled: json.containsKey('enabled') ? jsonBool(json['enabled']) : true,
+    botName: jsonString(json['botName']),
+    welcomeMessageMm: jsonString(json['welcomeMessageMm']),
+    welcomeMessageEn: jsonString(json['welcomeMessageEn']),
+  );
+}
+
 class ShopBootstrap {
   const ShopBootstrap({
     required this.products,
@@ -234,6 +266,9 @@ class ShopBootstrap {
     required this.freeDeliveryEnabled,
     required this.freeDeliveryThreshold,
     this.orders = const [],
+    this.chatbotConfig,
+    this.myChatHistory = const [],
+    this.shopPhone = '09-963000502',
   });
 
   final List<Product> products;
@@ -247,6 +282,9 @@ class ShopBootstrap {
   final bool freeDeliveryEnabled;
   final double freeDeliveryThreshold;
   final List<JsonMap> orders;
+  final ChatbotConfig? chatbotConfig;
+  final List<JsonMap> myChatHistory;
+  final String shopPhone;
 
   factory ShopBootstrap.fromJson(JsonMap json) {
     final settings = jsonMap(json['settings']);
@@ -275,6 +313,15 @@ class ShopBootstrap {
         .where((zone) => zone.name.isNotEmpty)
         .toList(growable: false);
     final orders = jsonMapList(json['orders']);
+    final rawChatbot = jsonMap(json['chatbotConfig']);
+    final chatbotConfig = rawChatbot.isNotEmpty
+        ? ChatbotConfig.fromJson(rawChatbot)
+        : null;
+    final myChatHistory = jsonMapList(json['myChatHistory']);
+    final phone = jsonString(
+      settings['contact_phone'] ?? settings['shop_phone'] ?? settings['phone'],
+      '09-963000502',
+    );
     return ShopBootstrap(
       products: products,
       categories: categories,
@@ -291,6 +338,9 @@ class ShopBootstrap {
         deliveryConfig['freeThreshold'] ?? settings['free_delivery_threshold'],
       ),
       orders: orders,
+      chatbotConfig: chatbotConfig,
+      myChatHistory: myChatHistory,
+      shopPhone: phone.isNotEmpty ? phone : '09-963000502',
     );
   }
 }

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'screens/app_shell.dart';
-import 'screens/login_screen.dart';
 import 'services/account_api.dart';
 import 'services/api_session_client.dart';
 import 'services/shop_api.dart';
@@ -18,7 +17,9 @@ void main() {
     providers: [
       Provider<ApiSessionClient>.value(value: sessionClient),
       ChangeNotifierProvider<AuthState>.value(value: authState),
-      ChangeNotifierProvider(create: (_) => ShopState(ShopApi())..load()),
+      ChangeNotifierProvider(
+        create: (_) => ShopState(ShopApi(client: sessionClient))..load(),
+      ),
     ],
     child: const PontPontApp(),
   ));
@@ -29,7 +30,7 @@ class PontPontApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Pont Pont',
+    title: 'PontPont Bag Shop',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
@@ -101,8 +102,7 @@ class PontPontApp extends StatelessWidget {
             ),
           );
         }
-        if (!auth.isAuthenticated) return const LoginScreen();
-        if (!auth.isCustomer) {
+        if (auth.isAuthenticated && !auth.isCustomer) {
           return Scaffold(
             backgroundColor: const Color(0xFF160A04),
             body: Center(

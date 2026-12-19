@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../models.dart';
 import '../services/shop_api.dart';
+import '../state/auth_state.dart';
 import '../state/shop_state.dart';
 import '../widgets/store_widgets.dart';
 
@@ -21,13 +24,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
-  final _cityController = TextEditingController();
   final _picker = ImagePicker();
 
-  String? _selectedZone;
   String? _selectedPaymentId;
   XFile? _slip;
   bool _submitting = false;
+  bool _prefilledFromUser = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_prefilledFromUser) {
+      _prefilledFromUser = true;
+      final user = context.read<AuthState>().user;
+      if (user != null) {
+        if (_nameController.text.isEmpty && user.name.isNotEmpty) {
+          _nameController.text = user.name;
+        }
+        if (_phoneController.text.isEmpty && user.phone.isNotEmpty) {
+          _phoneController.text = user.phone;
+        }
+        if (_addressController.text.isEmpty && user.address.isNotEmpty) {
+          _addressController.text = user.address;
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -35,7 +57,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _phoneController.dispose();
     _addressController.dispose();
     _notesController.dispose();
-    _cityController.dispose();
     super.dispose();
   }
 
@@ -77,19 +98,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       return;
     }
-    final city = _selectedZone ?? _cityController.text.trim();
-    if (city.isEmpty) {
-      _showMessage(
-        localizedText(state.isMyanmar, 'Choose your city.', 'မြို့ရွေးချယ်ပါ။'),
-      );
-      return;
-    }
     setState(() => _submitting = true);
     try {
       final result = await state.placeOrder(
         customerName: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
-        city: city,
         address: _addressController.text.trim(),
         paymentMethod: method,
         slipPath: _slip?.path,
@@ -137,26 +150,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) => Consumer<ShopState>(
     builder: (context, state, _) {
       final mm = state.isMyanmar;
-      final zones = state.deliveryZones;
       final methods = state.paymentMethods;
-      if (_selectedZone == null && zones.isNotEmpty) {
-        _selectedZone = zones.first.name;
-      }
       if (_selectedPaymentId == null && methods.isNotEmpty) {
         _selectedPaymentId = methods.first.id;
       }
       final method = methods
           .where((m) => m.id == _selectedPaymentId)
           .firstOrNull;
-      final zone = zones.where((z) => z.name == _selectedZone).firstOrNull;
-      final subtotalAfterDiscount = (state.subtotal - state.couponDiscount)
-          .clamp(0, double.infinity);
-      final freeDelivery =
-          state.bootstrap?.freeDeliveryEnabled == true &&
-          subtotalAfterDiscount >=
-              (state.bootstrap?.freeDeliveryThreshold ?? double.infinity);
-      final deliveryFee = freeDelivery ? 0.0 : (zone?.fee ?? 0);
-      final total = subtotalAfterDiscount + deliveryFee;
+      final total = (state.subtotal - state.couponDiscount)
+          .clamp(0, double.infinity)
+          .toDouble();
 
       return Scaffold(
         appBar: AppBar(title: Text(localizedText(mm, 'Checkout', 'ဝယ်ယူရန်'))),
@@ -208,43 +211,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       validator: (value) => _required(value, mm),
                     ),
-                    const SizedBox(height: 12),
-                    if (zones.isNotEmpty)
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedZone,
-                        decoration: InputDecoration(
-                          labelText: localizedText(
-                            mm,
-                            'City / township',
-                            'မြို့နယ်',
-                          ),
-                        ),
-                        items: [
-                          for (final item in zones)
-                            DropdownMenuItem(
-                              value: item.name,
-                              child: Text(
-                                '${item.name} · ${formatMoney(item.fee)}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _selectedZone = value),
-                      )
-                    else
-                      TextFormField(
-                        controller: _cityController,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: localizedText(
-                            mm,
-                            'City / township',
-                            'မြို့နယ်',
-                          ),
-                        ),
-                        validator: (value) => _required(value, mm),
-                      ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _addressController,
@@ -326,10 +292,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                         if (_slip != null)
                           Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              _slip!.name,
-                              style: Theme.of(context).textTheme.bodySmall,
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.file(
+                                    File(_slip!.path),
+                                    height: 180,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: IconButton.filled(
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Colors.black.withValues(
+                                        alpha: 0.65,
+                                      ),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: _submitting
+                                        ? null
+                                        : () => setState(() => _slip = null),
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -358,16 +352,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 amount:
                                     '- ${formatMoney(state.couponDiscount)}',
                               ),
-                            _TotalRow(
-                              label: localizedText(
-                                mm,
-                                'Delivery',
-                                'ပို့ဆောင်ခ',
-                              ),
-                              amount: freeDelivery
-                                  ? localizedText(mm, 'Free', 'အခမဲ့')
-                                  : formatMoney(deliveryFee),
-                            ),
                             const Divider(height: 22),
                             _TotalRow(
                               label: localizedText(mm, 'Total', 'စုစုပေါင်း'),
@@ -458,6 +442,8 @@ class _PaymentDetails extends StatelessWidget {
                 'အကောင့်နံပါတ်',
               ),
               value: method.accountNumber,
+              copyable: true,
+              isMyanmar: isMyanmar,
             ),
           if (method.instructions.isNotEmpty)
             Padding(
@@ -485,16 +471,23 @@ class _PaymentDetails extends StatelessWidget {
 }
 
 class _PaymentRow extends StatelessWidget {
-  const _PaymentRow({required this.label, required this.value});
+  const _PaymentRow({
+    required this.label,
+    required this.value,
+    this.copyable = false,
+    this.isMyanmar = true,
+  });
 
   final String label;
   final String value;
+  final bool copyable;
+  final bool isMyanmar;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 5),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
           width: 130,
@@ -506,6 +499,34 @@ class _PaymentRow extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
+        if (copyable)
+          TextButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: value));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    localizedText(
+                      isMyanmar,
+                      'Account number copied',
+                      'အကောင့်နံပါတ် Copy ကူးပြီးပါပြီ',
+                    ),
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.copy_rounded, size: 15),
+            label: Text(
+              localizedText(isMyanmar, 'Copy', 'ကူးရန်'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
       ],
     ),
   );

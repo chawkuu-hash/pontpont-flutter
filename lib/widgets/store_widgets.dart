@@ -19,7 +19,7 @@ Uri productImageUri(String path) {
 class ProductImage extends StatelessWidget {
   const ProductImage({
     required this.path,
-    this.fit = BoxFit.cover,
+    this.fit = BoxFit.contain,
     this.borderRadius = 0,
     super.key,
   });
@@ -165,6 +165,34 @@ class ProductCard extends StatelessWidget {
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (product.displayId.isNotEmpty)
+                    Positioned(
+                      bottom: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xD9241407),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0x66FFC928),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          'ID: ${product.displayId}',
+                          style: const TextStyle(
+                            color: Color(0xFFFFDF76),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
                           ),
                         ),
                       ),
