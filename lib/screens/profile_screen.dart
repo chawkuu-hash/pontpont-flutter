@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models.dart';
 import '../state/auth_state.dart';
 import '../state/shop_state.dart';
+import '../widgets/social_contact_bar.dart';
 import '../widgets/store_widgets.dart';
 import 'login_screen.dart';
 import 'product_detail_screen.dart';
@@ -61,6 +62,30 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     child: Text(localizedText(mm, 'Sign in', 'အကောင့်ဝင်ရန်')),
+                  ),
+                  const SizedBox(height: 28),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                      child: Column(
+                        children: [
+                          Text(
+                            localizedText(
+                              mm,
+                              'Contact & Follow Us',
+                              'ဆက်သွယ်ရန်နှင့် Social Media',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF57534E),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SocialContactBar(isMyanmar: mm, compact: true),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -204,6 +229,31 @@ class ProfileScreen extends StatelessWidget {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showSupport(context, mm),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizedText(
+                      mm,
+                      'Contact & Follow Us',
+                      'ဆက်သွယ်ရန်နှင့် Social Media',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF57534E),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SocialContactBar(isMyanmar: mm, compact: true),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
@@ -686,10 +736,9 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _showSupport(BuildContext context, bool mm) {
-    final phone =
-        context.read<ShopState>().bootstrap?.shopPhone ?? '09-963000502';
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -704,29 +753,9 @@ class ProfileScreen extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.phone_outlined),
-                title: Text(phone),
-                trailing: IconButton(
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: phone));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          localizedText(
-                            mm,
-                            'Phone copied',
-                            'ဖုန်းနံပါတ် Copy ကူးပြီးပါပြီ',
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
+              const SizedBox(height: 10),
+              SocialContactBar(isMyanmar: mm, compact: false),
+              const Divider(height: 20),
               const ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.access_time_outlined),

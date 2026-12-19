@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models.dart';
 import '../state/shop_state.dart';
+import '../widgets/social_contact_bar.dart';
 import '../widgets/store_widgets.dart';
 import 'cart_screen.dart';
 import 'community_screen.dart';
@@ -206,28 +207,70 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.support_agent_outlined),
-                  title: const Text('Help & Support'),
+                  title: Text(
+                    localizedText(
+                      state.isMyanmar,
+                      'Help & Support',
+                      'အကူအညီနှင့် ဆက်သွယ်ရန်',
+                    ),
+                  ),
                   onTap: () {
                     Navigator.of(context).pop();
                     showModalBottomSheet<void>(
                       context: context,
-                      builder: (_) => const SafeArea(
+                      isScrollControlled: true,
+                      builder: (_) => SafeArea(
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(20, 20, 20, 28),
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Help & Support', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                              SizedBox(height: 12),
-                              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.phone_outlined), title: Text('09-963000502')),
-                              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.access_time_outlined), title: Text('Daily 8:00 AM - 7:00 PM')),
+                              Text(
+                                localizedText(
+                                  state.isMyanmar,
+                                  'Contact & Social',
+                                  'ဆက်သွယ်ရန်နှင့် Social Media',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              SocialContactBar(
+                                isMyanmar: state.isMyanmar,
+                                compact: false,
+                              ),
                             ],
                           ),
                         ),
                       ),
                     );
                   },
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Text(
+                    localizedText(
+                      state.isMyanmar,
+                      'Follow & Contact Us',
+                      'ဆက်သွယ်ရန်',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF78716C),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: SocialContactBar(
+                    isMyanmar: state.isMyanmar,
+                    compact: true,
+                  ),
                 ),
               ],
             ),
@@ -258,6 +301,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _IntroSection(
                   isMyanmar: state.isMyanmar,
                   announcements: data.announcements,
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                      child: SocialContactBar(
+                        isMyanmar: state.isMyanmar,
+                        compact: true,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               SliverToBoxAdapter(
