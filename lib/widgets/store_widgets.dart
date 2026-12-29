@@ -251,48 +251,6 @@ class ProductCard extends StatelessWidget {
                       }).toList(growable: false),
                     ),
                   ],
-                  const SizedBox(height: 7),
-                  if (product.hidePrice)
-                    Text(
-                      localizedText(
-                        isMyanmar,
-                        'Contact for price',
-                        'ဈေးနှုန်းမေးမြန်းရန်',
-                      ),
-                      style: textTheme.labelLarge?.copyWith(
-                        color: const Color(0xFF31594A),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            formatMoney(product.price),
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelLarge?.copyWith(
-                              color: const Color(0xFF31594A),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (product.originalPrice != null &&
-                            product.originalPrice! > product.price) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              formatMoney(product.originalPrice!),
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: Colors.grey,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
                 ],
               ),
             ),
